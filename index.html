@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Gerencial UDAL | Microeconomía</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* PALETA NEGRO Y DORADO */
+            --primary: #D4AF37;       /* Dorado Clásico */
+            --primary-dark: #aa8c2c;  /* Dorado Oscuro */
+            --bg: #121212;            /* Negro Fondo */
+            --card-bg: #1e1e1e;       /* Gris Oscuro */
+            --text-main: #e0e0e0;     
+            --text-muted: #aaaaaa;    
+            --success: #4caf50;       
+            --danger: #ef5350;        
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* HUD */
+        .hud {
+            width: 100%; padding: 15px 5%; 
+            background: rgba(30, 30, 30, 0.95);
+            border-bottom: 2px solid var(--primary); 
+            position: sticky; top: 0; z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+        }
+        .brand { font-weight: 700; color: var(--primary); font-size: 1.2rem; letter-spacing: 1px; }
+        .capital-pill { 
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+            color: #000; padding: 8px 20px; 
+            border-radius: 50px; font-weight: 700; 
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+        .loan-alert { background: var(--danger) !important; color: white !important; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.8; transform: scale(1.05); } 100% { opacity: 1; } }
+
+        /* CONTAINER */
+        .main-container { width: 95%; max-width: 900px; margin: 40px auto 80px; }
+
+        .phase-card {
+            background: var(--card-bg); border-radius: 16px; padding: 40px;
+            box-shadow: var(--shadow); border: 1px solid #333;
+            display: none; animation: fadeIn 0.5s ease;
+        }
+        .phase-card.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1, h2 { color: var(--primary); margin-top: 0; text-transform: uppercase; letter-spacing: 1px; }
+        h2 { font-size: 1.5rem; border-bottom: 2px solid var(--primary-dark); display: inline-block; padding-bottom: 8px; margin-bottom: 25px; }
+        p { line-height: 1.6; color: var(--text-main); margin-bottom: 20px; }
+        label { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 5px; display: block; }
+        
+        .narrative { 
+            background: #2a2a2a; padding: 20px; border-radius: 8px; 
+            border-left: 4px solid var(--primary); margin-bottom: 25px; 
+            font-style: italic; color: #dcdcdc;
+        }
+
+        /* UI ELEMENTS */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+
+        .btn {
+            background: var(--primary); color: #000; border: none; padding: 16px; width: 100%;
+            border-radius: 8px; font-weight: 700; text-transform: uppercase; cursor: pointer; 
+            transition: 0.3s; margin-top: 10px;
+        }
+        .btn:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(212, 175, 55, 0.2); }
+        
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: var(--primary); color: #000; }
+        
+        .btn-whatsapp { background: #25D366; color: white; margin-top: 20px; }
+        .btn-whatsapp:hover { background: #128C7E; }
+
+        input, select {
+            width: 100%; padding: 14px; 
+            background: #333; border: 1px solid #555; color: white;
+            border-radius: 8px; font-family: 'Montserrat', sans-serif; font-size: 1rem; margin-bottom: 15px;
+        }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        .card-option {
+            border: 1px solid #444; padding: 20px; border-radius: 12px; cursor: pointer;
+            transition: 0.3s; position: relative; background: #252525;
+        }
+        .card-option:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .card-option.selected { border: 2px solid var(--primary); background: #2f2a1a; }
+        .card-option strong { color: var(--primary); }
+        .tag { position: absolute; top: 10px; right: 10px; font-size: 0.7rem; padding: 3px 8px; background: #444; color: #fff; border-radius: 4px; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal-box {
+            background: #1e1e1e; padding: 40px; border-radius: 20px; text-align: center;
+            max-width: 500px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); 
+            border: 1px solid #333; border-top: 6px solid var(--primary);
+        }
+        .modal-box h2 { color: var(--primary); }
+        .modal-box p { color: #ddd; }
+
+        /* DIPLOMA PRINT */
+        #diploma-container { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #diploma-container, #diploma-container * { visibility: visible; }
+            #diploma-container {
+                position: absolute; top: 0; left: 0; width: 100%; min-height: 100%;
+                display: flex !important; flex-direction: column; align-items: center;
+                background: white; z-index: 9999; color: black; padding-top: 20px;
+            }
+            .no-print { display: none !important; }
+            
+            /* Ajustes para impresión */
+            .diploma-paper { 
+                border: 10px double #000; 
+                width: 90%; max-width: 800px;
+                page-break-after: auto;
+            }
+            .report-paper {
+                width: 90%; max-width: 800px;
+                margin-top: 40px;
+                text-align: left;
+                font-size: 12px;
+            }
+            h1, h2, h3, h4 { color: #000 !important; }
+            p, td, span { color: #000 !important; }
+            .stamp { opacity: 1 !important; }
+        }
+
+        .diploma-paper {
+            padding: 40px; text-align: center; position: relative; background: white; color: black; margin-bottom: 30px;
+        }
+        .stamp {
+            position: absolute; bottom: 60px; right: 60px; width: 150px; height: 150px;
+            border: 6px solid; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: 900; transform: rotate(-15deg); opacity: 0.8;
+        }
+        .stamp-pass { color: var(--success) !important; border-color: var(--success) !important; }
+        .stamp-fail { color: var(--danger) !important; border-color: var(--danger) !important; }
+        
+        .failed-list {
+            margin-top: 20px; border-top: 2px solid #000; padding-top: 20px;
+        }
+        .failed-item {
+            margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hud no-print">
+        <div class="brand"><i class="fas fa-chess-king"></i> UDAL | GERENCIA</div>
+        <div class="capital-pill" id="hud-bg"><i class="fas fa-coins"></i> $<span id="hud-cap">0</span></div>
+    </div>
+
+    <div class="main-container no-print">
+
+        <div id="p0" class="phase-card active">
+            <h1>Bienvenido Gerente</h1>
+            <p>Simulador de Dirección de Negocios y Microeconomía Aplicada.</p>
+            <label>Nombre del Gerente:</label>
+            <input type="text" id="in-name" placeholder="Ingresa tu nombre completo">
+            <button class="btn" onclick="startSim()">Comenzar Evaluación</button>
+        </div>
+
+        <div id="p1" class="phase-card">
+            <h2>Fase 1: Capital Intelectual</h2>
+            <p>30 preguntas de Economía Básica. <span style="color:var(--primary); font-weight:bold;">$500</span> por acierto.</p>
+            <div class="narrative" id="p1-q">Pregunta...</div>
+            <div id="p1-opts" class="grid-2"></div>
+        </div>
+
+        <div id="p2" class="phase-card">
+            <h2>Fase 2: Gestión de Vida</h2>
+            <div class="narrative" id="p2-story">Historia...</div>
+            <div id="p2-opts" class="grid-3"></div>
+        </div>
+        <div id="p3" class="phase-card">
+            <h2>Fase 3: Portafolio</h2>
+            <p>Selecciona un modelo de negocio.</p>
+            <div class="grid-3">
+                <div class="card-option" onclick="selectBiz(0)"><h3>Gestoría</h3><small>Bajo Riesgo</small></div>
+                <div class="card-option" onclick="selectBiz(1)"><h3>Alimentos</h3><small>Medio Riesgo</small></div>
+                <div class="card-option" onclick="selectBiz(2)"><h3>Bebidas</h3><small>Alto Riesgo</small></div>
+            </div>
+            <div id="p3-invest" style="display:none; margin-top:20px; border-top:1px solid #333; padding-top:20px;">
+                <label>Capital a arriesgar (Mín 10%)</label>
+                <input type="range" id="inv-slider" min="10" max="100" value="50" oninput="updInv()">
+                <p>Invirtiendo: <strong>$<span id="inv-amt">0</span></strong> (<span id="inv-pct">50</span>%)</p>
+                <button class="btn" onclick="confirmInvest()">Confirmar</button>
+            </div>
+        </div>
+        <div id="p35" class="phase-card">
+            <h2>Fase 3.5: Auditoría</h2>
+            <div class="narrative">Clasifica Costos (Fijo/Variable).</div>
+            <div id="cost-area"></div>
+            <button class="btn" onclick="validateCosts()">Declarar</button>
+        </div>
+        <div id="p4" class="phase-card">
+            <h2>Fase 4: Precios</h2>
+            <p>Prod: <span id="p4-u"></span> u. | CTU: $<span id="p4-ctu"></span></p>
+            <label>Margen (%):</label><input type="number" id="p4-margin" placeholder="30">
+            <button class="btn" onclick="calcPrice()">Calcular</button>
+        </div>
+        <div id="p5" class="phase-card">
+            <h2>Fase 5: Mercado</h2>
+            <div class="narrative">Precio: $<span id="p5-price"></span>. ¿Consultoría?</div>
+            <div class="grid-2"><button class="btn" onclick="hireExpert(true)">Contratar</button><button class="btn btn-outline" onclick="hireExpert(false)">No</button></div>
+        </div>
+        <div id="p5b" class="phase-card">
+            <h2>Reporte</h2>
+            <div style="background:#252525; padding:15px; border:1px solid #444;" id="expert-report"></div>
+            <div class="grid-2" style="margin-top:15px;"><button class="btn" onclick="marketAction('eq')">Ajustar al Equilibrio</button><button class="btn btn-outline" onclick="marketAction('keep')">Mantener</button></div>
+        </div>
+        <div id="p6" class="phase-card">
+            <h2>Fase 6: Elasticidad</h2>
+            <div id="elast-area"></div>
+        </div>
+        <div id="p7" class="phase-card">
+            <h2>Fase 7: Ubicación</h2>
+            <div class="grid-2">
+                <div><h4 style="color:#888">Demanda</h4><div class="card-option" id="loc-a1" onclick="selLoc('a',1)">CDMX</div><div class="card-option" style="margin-top:5px" id="loc-a2" onclick="selLoc('a',2)">Puebla</div><div class="card-option" style="margin-top:5px" id="loc-a3" onclick="selLoc('a',3)">Jalisco</div></div>
+                <div><h4 style="color:#888">Oferta</h4><div class="card-option" id="loc-b1" onclick="selLoc('b',1)">Chiapas</div><div class="card-option" style="margin-top:5px" id="loc-b2" onclick="selLoc('b',2)">Oaxaca</div><div class="card-option" style="margin-top:5px" id="loc-b3" onclick="selLoc('b',3)">Veracruz</div></div>
+            </div>
+            <button class="btn" onclick="checkLocation()">Establecer</button>
+        </div>
+        <div id="p8" class="phase-card">
+            <h2>Fase 8: Producción</h2>
+            <p>Presupuesto: $<span id="p8-budget"></span></p>
+            <div class="grid-3">
+                <div><label>Tierra ($5k)</label><input type="number" id="inp-t" value="0"></div>
+                <div><label>Capital ($2.5k)</label><input type="number" id="inp-k" value="0"></div>
+                <div><label>Trabajo ($500)</label><input type="number" id="inp-w" value="0"></div>
+            </div>
+            <button class="btn" onclick="checkFactors()">Comprar</button>
+        </div>
+        <div id="p8b" class="phase-card">
+            <h2>Ajuste RMST</h2>
+            <div class="narrative">1 Tierra = 2 Capital. Sustituye Tierra.</div>
+            <div class="grid-2">
+                <div><label>Nueva Tierra (0)</label><input type="number" id="adj-t" value="0"></div>
+                <div><label>Nuevo Capital</label><input type="number" id="adj-k"></div>
+            </div>
+            <button class="btn" onclick="checkAdjust()">Confirmar</button>
+        </div>
+        <div id="p9" class="phase-card">
+            <h2>Fase 9: Distribución</h2>
+            <p>Capital: $<span id="p9-total"></span></p>
+            <label>Consumo (Min 30%):</label><input type="number" id="d-cons">
+            <label>Ahorro:</label><input type="number" id="d-save">
+            <label>Inversión:</label><input type="number" id="d-inv">
+            <button class="btn" onclick="checkDist()">Siguiente</button>
+        </div>
+        <div id="p9b" class="phase-card">
+            <h2>Restricción</h2>
+            <p>Presupuesto: $<span id="p9-cons-bd"></span> (Papas $20 / Soda $10)</p>
+            <label>Max Papas:</label><input type="number" id="r-max-p">
+            <label>Max Soda:</label><input type="number" id="r-max-s">
+            <button class="btn" onclick="checkIntercepts()">Validar</button>
+        </div>
+        <div id="p9c" class="phase-card">
+            <h2>Canasta</h2>
+            <div class="grid-2">
+                <div><label>U. Papas</label><input type="number" id="c-papas"></div>
+                <div><label>U. Soda</label><input type="number" id="c-soda"></div>
+            </div>
+            <button class="btn" onclick="checkBasket()">Comprar</button>
+        </div>
+        <div id="p9d" class="phase-card">
+            <h2>Ajuste RMS</h2>
+            <div class="narrative">Si dejas 1 Papa, ¿cuántas Sodas añades? (P=20, S=10)</div>
+            <div class="grid-3"><button class="btn btn-outline" onclick="checkRMS(1)">1</button><button class="btn btn-outline" onclick="checkRMS(2)">2</button><button class="btn btn-outline" onclick="checkRMS(0.5)">0.5</button></div>
+        </div>
+
+        <div id="pEnd" class="phase-card" style="text-align: center;">
+            <i class="fas fa-file-contract" style="font-size: 4rem; color: var(--primary);"></i>
+            <h2>Evaluación Finalizada</h2>
+            <p>Generando acta de evaluación...</p>
+            <button class="btn" onclick="window.print()">Descargar Diploma Firmado</button>
+            <button class="btn btn-whatsapp" onclick="sendWhatsapp()"><i class="fab fa-whatsapp"></i> Enviar a Dirección</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal-box">
+            <h2 id="m-title"></h2>
+            <p id="m-msg"></p>
+            <button class="btn" id="m-btn">Continuar</button>
+        </div>
+    </div>
+
+    <div id="diploma-container">
+        <div class="diploma-paper">
+            <h1 style="font-family:'Times New Roman'; text-transform:uppercase; font-size:1.8rem;">Universidad de América Latina</h1>
+            <h3 style="color:#555; text-transform:uppercase; letter-spacing:2px; font-size:1rem; margin-top:5px;">Dirección Académica</h3>
+            
+            <p style="font-size:1.1rem; margin-top:30px;">Otorga la presente constancia de resultados a:</p>
+            <h2 style="font-family:'Times New Roman'; font-size:2.2rem; border-bottom:2px solid #000; display:inline-block; padding:0 30px; margin:10px 0;" id="dip-name"></h2>
+            
+            <p style="margin-top:20px;">Por haber completado el Simulador de Gerencia y Microeconomía con los siguientes indicadores:</p>
+
+            <table style="width:70%; margin:20px auto; font-size:1.1rem; border-collapse:collapse;">
+                <tr style="border-bottom:1px solid #ccc;">
+                    <td style="text-align:left; padding:8px;">Aciertos Teóricos:</td>
+                    <td style="text-align:right; font-weight:bold;"><span id="dip-score"></span> / 30</td>
+                </tr>
+                <tr style="border-bottom:1px solid #ccc;">
+                    <td style="text-align:left; padding:8px;">Calificación Final:</td>
+                    <td style="text-align:right; font-weight:bold; font-size:1.3rem;"><span id="dip-grade"></span></td>
+                </tr>
+                <tr style="border-bottom:1px solid #ccc;">
+                    <td style="text-align:left; padding:8px;">Capital Líquido Final:</td>
+                    <td style="text-align:right;">$<span id="dip-final"></span></td>
+                </tr>
+                <tr>
+                    <td style="text-align:left; padding:8px;">ROI (Rendimiento):</td>
+                    <td style="text-align:right;"><strong><span id="dip-roi"></span>%</strong></td>
+                </tr>
+            </table>
+
+            <div style="margin-top:60px; display:flex; justify-content:space-around;">
+                <div style="text-align:center;">
+                    <div style="border-top:1px solid #000; width:180px; margin:0 auto 5px;"></div>
+                    <strong>Dr. Julio C. G. Quintero</strong><br>Director Académico
+                </div>
+                <div style="text-align:center;">
+                    <p style="font-size:0.9rem;">16 de Diciembre de 2025<br>Puebla, Pue.</p>
+                </div>
+            </div>
+            
+            <div id="dip-stamp" class="stamp"></div>
+        </div>
+
+        <div class="report-paper" id="fail-report">
+            <h3 style="border-bottom:2px solid #000; padding-bottom:10px;">ANEXO: DESGLOSE DE ÁREAS DE OPORTUNIDAD</h3>
+            <p>El gerente evaluado presentó deficiencias conceptuales en los siguientes temas:</p>
+            <div id="failed-list-content" class="failed-list">
+                </div>
+        </div>
+    </div>
+
+<script>
+    let s = {
+        name: "", capital: 0, invested: 0, 
+        qIdx: 0, questions: [], score: 0, log: [],
+        lifeIdx: 0,
+        units: 0, ctu: 0, price: 0, eqPrice: 0,
+        factors: {T:0, K:0, W:0},
+        loc: {a:0, b:0},
+        consBudget: 0,
+        loanTaken: false
+    };
+
+    const $ = id => document.getElementById(id);
+    
+    function updateCap() {
+        $('hud-cap').innerText = s.capital.toFixed(2);
+        if(s.capital < 0 && !s.loanTaken) {
+            s.loanTaken = true;
+            s.capital += 10000;
+            $('hud-bg').classList.add('loan-alert');
+            showModal("¡RESCATE FINANCIERO!", "Has quebrado. Préstamo único de $10,000 otorgado.", false, null);
+            $('hud-cap').innerText = s.capital.toFixed(2);
+        }
+    }
+    
+    function showModal(t, m, succ, nextFunc) {
+        $('m-title').innerText = t; $('m-msg').innerText = m;
+        $('m-title').style.color = succ ? 'var(--primary)' : 'var(--danger)';
+        $('modal').style.display = 'flex';
+        $('m-btn').onclick = function() {
+            $('modal').style.display = 'none';
+            if(nextFunc) nextFunc();
+        };
+    }
+
+    function nextPhase(id) {
+        document.querySelectorAll('.phase-card').forEach(c=>c.classList.remove('active'));
+        $(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    /* BASE DE DATOS PREGUNTAS */
+    const QDB = [
+        {q:"Problema fundamental de la economía:", a:["Escasez","Dinero","Bancos"], ok:0, exp:"Recursos limitados vs necesidades ilimitadas."},
+        {q:"Bien Económico:", a:["Escaso y con precio","Gratis","Ilimitado"], ok:0, exp:"Requiere esfuerzo para obtenerse."},
+        {q:"Bien Libre:", a:["Abundante y sin precio","Caro","De lujo"], ok:0, exp:"Como el aire, no tiene dueño."},
+        {q:"Costo de Oportunidad:", a:["Opción sacrificada","Gasto total","Precio"], ok:0, exp:"Valor de la mejor alternativa renunciada."},
+        {q:"Incentivo:", a:["Motivación para actuar","Castigo","Ley"], ok:0, exp:"Estímulo que cambia la conducta."},
+        {q:"Factores de Producción:", a:["Tierra, Trabajo, Capital","Oro, Plata","Dinero"], ok:0, exp:"Insumos para producir."},
+        {q:"Factor Tierra:", a:["Recursos naturales","Suelo","Planetas"], ok:0, exp:"Recursos de la naturaleza."},
+        {q:"Factor Capital:", a:["Maquinaria/Herramientas","Dinero","Bonos"], ok:0, exp:"Bienes para producir otros bienes."},
+        {q:"Factor Trabajo:", a:["Esfuerzo humano","Empleo","Tarea"], ok:0, exp:"Capacidades humanas aplicadas."},
+        {q:"Organizador de factores:", a:["Empresario","Gobierno","Banco"], ok:0, exp:"Quien asume el riesgo."},
+        {q:"Demanda:", a:["Intención de compra","Deseo","Ventas"], ok:0, exp:"Querer y poder comprar."},
+        {q:"Ley de Demanda:", a:["Mayor P, Menor Q","Mayor P, Mayor Q","P fijo"], ok:0, exp:"Relación inversa P-Q."},
+        {q:"Oferta:", a:["Disposición a vender","Rebajas","Regalos"], ok:0, exp:"Bienes llevados al mercado."},
+        {q:"Ley de Oferta:", a:["Mayor P, Mayor Q","Mayor P, Menor Q","Igual"], ok:0, exp:"Incentivo a producir más si P sube."},
+        {q:"Equilibrio:", a:["Oferta = Demanda","Ganancia Máx","Costo 0"], ok:0, exp:"Acuerdo de mercado."},
+        {q:"Sustitutos:", a:["Satisfacen misma necesidad","Se usan juntos","Lujo"], ok:0, exp:"Uno reemplaza al otro."},
+        {q:"Complementarios:", a:["Se usan juntos","Rivales","Gratis"], ok:0, exp:"Se necesitan mutuamente."},
+        {q:"Tangible:", a:["Físico","Servicio","Idea"], ok:0, exp:"Se puede tocar."},
+        {q:"Servicio:", a:["Intangible","Producto","Cosa"], ok:0, exp:"Se consume al producirse."},
+        {q:"Valor Subjetivo:", a:["Depende del individuo","Precio","Costo"], ok:0, exp:"Importancia personal asignada."},
+        {q:"Agentes:", a:["Familias, Empresas, Estado","Bancos","Gobierno"], ok:0, exp:"Actores económicos."},
+        {q:"Rol Familias:", a:["Consumir","Hacer leyes","Producir"], ok:0, exp:"Dueñas de factores y consumidoras."},
+        {q:"Rol Empresas:", a:["Producir","Consumir","Gobernar"], ok:0, exp:"Crean bienes y servicios."},
+        {q:"Modelo:", a:["Representación simple","Maqueta","Mentira"], ok:0, exp:"Simplificación de la realidad."},
+        {q:"Ceteris Paribus:", a:["Todo lo demás constante","Todo cambia","Libre"], ok:0, exp:"Aislar variables."},
+        {q:"Ec. Mercado:", a:["Decisión libre","Gobierno decide","Sin propiedad"], ok:0, exp:"Asignación por precios."},
+        {q:"Ec. Planificada:", a:["Estado decide","Mercado decide","Libertad"], ok:0, exp:"Centralización estatal."},
+        {q:"Ec. Mixta:", a:["Mercado + Estado","Solo mercado","Sin dinero"], ok:0, exp:"Sistema híbrido."},
+        {q:"Macroeconomía:", a:["País (PIB)","Empresas","Familias"], ok:0, exp:"Agregados nacionales."},
+        {q:"Microeconomía:", a:["Individual","Mundo","Gobierno"], ok:0, exp:"Agentes específicos."}
+    ];
+
+    function startSim() {
+        if(!$('in-name').value) return alert("Nombre requerido");
+        s.name = $('in-name').value;
+        s.questions = QDB.sort(()=>0.5-Math.random());
+        s.qIdx = 0; s.capital = 0; s.score = 0; s.log = [];
+        nextPhase('p1'); renderQ();
+    }
+    function renderQ() {
+        if(s.qIdx >= 30) { nextPhase('p2'); renderLife(); return; }
+        let q = s.questions[s.qIdx];
+        let opts = q.a.map((txt,i)=>({txt, ok:i===q.ok})).sort(()=>0.5-Math.random());
+        $('p1-q').innerText = `${s.qIdx+1}/30. ${q.q}`;
+        $('p1-opts').innerHTML = opts.map(o=>`<button class="btn btn-outline" onclick="ansQ(${o.ok})">${o.txt}</button>`).join('');
+    }
+    function ansQ(ok) {
+        let q = s.questions[s.qIdx];
+        s.log.push({q:q.q, ok:ok, exp:q.exp});
+        if(ok) { s.capital+=500; s.score++; }
+        updateCap();
+        showModal(ok?"CORRECTO":"INCORRECTO", ok?`+$500\n${q.exp}`:q.exp, ok, ()=>{s.qIdx++;renderQ();});
+    }
+
+    /* VIDA 30/40/30 */
+    const LIFE = [
+        {t:"Transporte", desc:"¿Cómo te mueves?", opts:[
+            {txt:"Público ($10)", c:10, o:{neg:"Te asaltaron (-$).", neu:"Llegaste bien.", pos:"Hallaste dinero (x2)."}},
+            {txt:"Uber ($150)", c:150, o:{neg:"Tarifa dinámica alta.", neu:"Cómodo.", pos:"Networking exitoso."}},
+            {txt:"Caminar ($0)", c:0, o:{neg:"Te lastimaste.", neu:"Ejercicio.", pos:"Hallaste cartera."}}
+        ]},
+        {t:"Comida", desc:"¿Qué comes?", opts:[
+            {txt:"Tacos ($40)", c:40, o:{neg:"Infección.", neu:"Rico.", pos:"Te invitaron."}},
+            {txt:"Restaurante ($300)", c:300, o:{neg:"Mal servicio.", neu:"Bien.", pos:"Socio encontrado."}},
+            {txt:"Casa ($20)", c:20, o:{neg:"Comida echada a perder.", neu:"Sano.", pos:"Regalo familiar."}}
+        ]},
+        {t:"Ocio", desc:"Fin de semana", opts:[
+            {txt:"Netflix ($0)", c:0, o:{neg:"Se fue la luz.", neu:"Descanso.", pos:"Idea millonaria."}},
+            {txt:"Antro ($800)", c:800, o:{neg:"Clonaron tarjeta.", neu:"Diversión.", pos:"Zona VIP gratis."}},
+            {txt:"Cine ($200)", c:200, o:{neg:"Mala peli.", neu:"Entretenido.", pos:"Ganaste pases."}}
+        ]}
+    ];
+    function renderLife() {
+        if(s.lifeIdx >= 9) { nextPhase('p3'); return; }
+        let sc = LIFE[s.lifeIdx % 3];
+        $('p2-story').innerHTML = `<strong>${sc.t}</strong>: ${sc.desc}`;
+        $('p2-opts').innerHTML = sc.opts.map((o,i)=>`<div class="card-option" onclick="doLife(${o.c},${s.lifeIdx%3},${i})"><strong>${o.txt}</strong></div>`).join('');
+    }
+    function doLife(cost, scId, opId) {
+        let r = Math.random(), imp=0, txt="", tit="", ok=true;
+        let out = LIFE[scId].opts[opId].o;
+        if(r<0.3){ tit="Mal"; imp=-(cost*1.5); txt=out.neg; ok=false; }
+        else if(r<0.7){ tit="Normal"; imp=-cost; txt=out.neu; }
+        else { tit="Bien"; imp=cost; txt=out.pos; } // Gana doble del costo (recupera + premio)
+        s.capital+=imp; updateCap();
+        showModal(tit, `${txt}\nEfecto: $${imp.toFixed(0)}`, ok, ()=>{s.lifeIdx++; renderLife();});
+    }
+
+    /* RESTO DE LOGICA */
+    function selectBiz(i) { $('p3-invest').style.display='block'; updInv(); }
+    function updInv() { 
+        let v = $('inv-slider').value; 
+        $('inv-amt').innerText=(s.capital*v/100).toFixed(0); 
+        $('inv-pct').innerText=v; 
+    }
+    function confirmInvest() {
+        s.invested = parseFloat($('inv-amt').innerText); s.capital-=s.invested; updateCap();
+        let items = [{n:"Renta",t:"Fijo"},{n:"Sueldos",t:"Fijo"},{n:"Luz",t:"Fijo"},{n:"Insumos",t:"Variable"},{n:"Gas",t:"Variable"}];
+        $('cost-area').innerHTML = items.map((c,i)=>`<div><label>${c.n}</label><select id="c-${i}" data-ans="${c.t}"><option>Fijo</option><option>Variable</option></select></div>`).join('');
+        nextPhase('p35');
+    }
+    function validateCosts() {
+        let err=0; document.querySelectorAll('#cost-area select').forEach(s=>{if(s.value!=s.dataset.ans)err++});
+        if(err>0) { s.invested -= (err*500); showModal("Multa SAT", `Errors: ${err}. Multa: -$${err*500}`, false, goP4); }
+        else showModal("Perfecto", "Sin multas.", true, goP4);
+    }
+    function goP4() { s.ctu=50; s.units=Math.floor(s.invested/s.ctu); $('p4-u').innerText=s.units; $('p4-ctu').innerText=s.ctu; nextPhase('p4'); }
+    function calcPrice() { 
+        let m=parseFloat($('p4-margin').value)||0; s.price=s.ctu*(1+m/100); 
+        $('p5-price').innerText=s.price.toFixed(2); $('p5-cost').innerText=(s.capital*0.5).toFixed(0); nextPhase('p5');
+    }
+    function hireExpert(h) {
+        s.eqPrice=s.price*0.9;
+        if(h) { s.capital*=0.5; updateCap(); $('expert-report').innerHTML=`Eq Real: $${s.eqPrice.toFixed(2)}`; }
+        else $('expert-report').innerHTML="Datos ocultos.";
+        nextPhase('p5b');
+    }
+    function marketAction(a) {
+        let p = a=='eq'?s.eqPrice:s.price;
+        let rev = (Math.abs(p-s.eqPrice)>5 ? s.units*0.6 : s.units) * p;
+        s.capital+=rev; updateCap();
+        showModal("Ventas", `Ingreso: $${rev.toFixed(0)}`, true, ()=>{setupElast(); nextPhase('p6')});
+    }
+    function setupElast() { $('elast-area').innerHTML=`<p>Demanda Inelástica. ¿Precio?</p><div class="grid-2"><button class="btn" onclick="elAns(1)">Subir</button><button class="btn btn-outline" onclick="elAns(0)">Bajar</button></div>`; }
+    function elAns(ok) { 
+        if(ok) s.capital+=1000; updateCap();
+        showModal(ok?"Bien":"Mal", ok?"Ganas $1000":"Pierdes oportunidad", ok, ()=>{nextPhase('p7')});
+    }
+    function selLoc(l,i){ s.loc[l]=i; document.querySelectorAll(`#loc-${l}1,#loc-${l}2,#loc-${l}3`).forEach(e=>e.classList.remove('selected')); $(`loc-${l}${i}`).classList.add('selected'); }
+    function checkLocation(){ 
+        if(s.loc.a==1 && s.loc.b==3) { s.capital*=1.1; updateCap(); showModal("Excelente","+10% Cap",true,goP8); } 
+        else showModal("Ok","Sin bono",true,goP8); 
+    }
+    function goP8(){ s.prodBudget=10000; $('p8-budget').innerText=s.prodBudget; nextPhase('p8'); }
+    function checkFactors(){
+        let t=parseInt($('inp-t').value)*5000, k=parseInt($('inp-k').value)*2500, w=parseInt($('inp-w').value)*500;
+        if(t+k+w!=10000) { s.capital-=1000; showModal("Error Presupuesto","Multa -$1000",false,goP8b); }
+        else showModal("Exacto","Bien",true,goP8b);
+        s.factors={T:$('inp-t').value, K:$('inp-k').value};
+    }
+    function goP8b(){ nextPhase('p8b'); }
+    function checkAdjust(){
+        let t=parseInt($('adj-t').value), k=parseInt($('adj-k').value), need=s.factors.T*2;
+        if(t==0 && k==(parseInt(s.factors.K)+need)) { s.capital*=1.05; updateCap(); showModal("Bien","Sustitución correcta",true,goP9); }
+        else { s.capital-=1000; showModal("Mal","Error técnico",false,goP9); }
+    }
+    function goP9(){ $('p9-total').innerText=s.capital.toFixed(0); nextPhase('p9'); }
+    function checkDist(){
+        let c=parseFloat($('d-cons').value), sum=c+parseFloat($('d-save').value)+parseFloat($('d-inv').value);
+        s.consBudget = Math.floor(c/20)*20; // Redondeo canasta
+        if(Math.abs(sum-s.capital)>5 || c<(s.capital*0.3)) { s.capital-=500; s.consBudget=Math.floor((s.capital*0.3)/20)*20; showModal("Error","Ajustando presupuesto...",false,goP9b); }
+        else showModal("Bien",`Presupuesto Consumo: $${s.consBudget}`,true,goP9b);
+    }
+    function goP9b(){ $('p9-cons-bd').innerText=s.consBudget; nextPhase('p9b'); }
+    function checkIntercepts(){
+        let p=$('r-max-p').value, s_val=$('r-max-s').value;
+        if(Math.abs(p-(s.consBudget/20))<0.5 && Math.abs(s_val-(s.consBudget/10))<0.5) showModal("Bien","Correcto",true,goP9c);
+        else { s.capital-=500; showModal("Mal","Error cálculo",false,goP9c); }
+    }
+    function goP9c(){ nextPhase('p9c'); }
+    function checkBasket(){
+        let tot = parseInt($('c-papas').value)*20 + parseInt($('c-soda').value)*10;
+        if(tot==s.consBudget) showModal("Bien","Gasto exacto",true,goP9d);
+        else { s.capital-=500; showModal("Mal","Gasto ineficiente",false,goP9d); }
+    }
+    function goP9d(){ nextPhase('p9d'); }
+    function checkRMS(v){
+        if(v==2) { s.capital+=1000; showModal("Bien","Correcto",true,finish); }
+        else showModal("Mal","Incorrecto",false,finish);
+    }
+
+    function finish() {
+        nextPhase('pEnd');
+    }
+
+    window.onbeforeprint = function() {
+        // CÁLCULO DE CALIFICACIÓN (Aciertos / 3)
+        // 30 aciertos = 10.0
+        // 18 aciertos = 6.0 (Mínimo aprobatorio)
+        let rawGrade = s.score / 3;
+        let grade = rawGrade.toFixed(1);
+        let passed = rawGrade >= 6.0;
+
+        let finalCap = s.loanTaken ? s.capital - 10000 : s.capital;
+        let roi = ((finalCap - 15000)/15000)*100;
+
+        // LLENAR DATOS DIPLOMA
+        $('dip-name').innerText = s.name;
+        $('dip-score').innerText = s.score;
+        $('dip-grade').innerText = grade;
+        $('dip-final').innerText = s.capital.toLocaleString();
+        $('dip-roi').innerText = roi.toFixed(1);
+
+        // CONFIGURAR SELLO
+        let stamp = $('dip-stamp');
+        stamp.className = passed ? 'stamp stamp-pass' : 'stamp stamp-fail';
+        stamp.innerText = passed ? 'APROBADO' : 'REPROBADO';
+
+        // GENERAR REPORTE DE FALLOS
+        let failHTML = "";
+        let failedItems = s.log.filter(l => !l.ok);
+        
+        if(failedItems.length > 0) {
+            failedItems.forEach((f, i) => {
+                failHTML += `<div class="failed-item">
+                    <strong>${i+1}. ${f.q}</strong><br>
+                    <span style="color:red">Respuesta Incorrecta.</span><br>
+                    <em>Retroalimentación: ${f.exp}</em>
+                </div>`;
+            });
+        } else {
+            failHTML = "<p><strong>¡Desempeño Perfecto!</strong> No se registraron errores conceptuales.</p>";
+        }
+        $('failed-list-content').innerHTML = failHTML;
+    };
+
+    function sendWhatsapp() {
+        let rawGrade = s.score / 3;
+        let msg = `*Simulador Gerencial UDAL*\n\nGerente: ${s.name}\nCalif: ${rawGrade.toFixed(1)}/10\nAciertos: ${s.score}/30\nCapital: $${s.capital.toFixed(0)}\nEstatus: ${rawGrade>=6?'APROBADO':'REPROBADO'}`;
+        window.open(`https://wa.me/522221158614?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+</script>
+</body>
+</html>
